@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Island Survival RPG - Pro Edition</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        body {
+            background-color: #0b0d0a;
+            color: #e2e8f0;
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        #game-container {
+            width: 100%;
+            max-width: 500px;
+            background-color: #121611;
+            border: 2px solid #273523;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.8);
+            position: relative;
+        }
+        
+        .screen { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .screen.active { display: block !important; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .menu-title {
+            text-align: center;
+            color: #4caf50;
+            font-size: 26px;
+            letter-spacing: 2px;
+            font-weight: 900;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.4);
+            margin: 15px 0 5px 0;
+        }
+        .menu-subtitle {
+            text-align: center;
+            color: #ff9800;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 25px;
+        }
+
+        .menu-btn, .action-btn {
+            display: block;
+            width: 100%;
+            background: #192018;
+            color: #fff;
+            border: 1px solid #2e3d2c;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 0 #111610;
+            text-decoration: none;
+            text-align: center;
+        }
+        .menu-btn:hover, .action-btn:hover {
+            border-color: #8bc34a;
+            color: #8bc34a;
+            box-shadow: 0 3px 0 #558b2f;
+        }
+        .back-btn { border-color: #e53935; color: #e53935; box-shadow: 0 3px 0 #b71c1c; }
+
+        .status-container {
+            margin-bottom: 12px;
+            background: #090c08;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #1c241a;
+        }
+        .status-row { margin: 8px 0; }
+        .status-label {
+            font-size: 11px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 3px;
+        }
+        .lbl-fome { color: #ff5252; }
+        .lbl-sede { color: #40c4ff; }
+        .lbl-sono { color: #ffd740; }
+        .lbl-sanidade { color: #e040fb; }
+
+        .bar-outer {
+            width: 100%;
+            background-color: #181f17;
+            height: 10px;
+            border-radius: 10px;
+            border: 1px solid #253023;
+            overflow: hidden;
+        }
+        .bar-inner { height: 100%; width: 100%; transition: width 0.3s ease; }
+        .fome-bar { background: #ff5252; }
+        .sede-bar { background: #40c4ff; }
+        .sono-bar { background: #ffd740; }
+        .sanidade-bar { background: #e040fb; }
+        
+        #text-display, #cutscene-text, #battle-display {
+            background-color: #090c08;
+            padding: 15px;
+            border-radius: 8px;
+            min-height: 120px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            line-height: 1.6;
+            border-left: 4px solid #ff9800;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.6);
+        }
+        
+        #anim-container {
+            background: linear-gradient(to bottom, #020813 0%, #0b1d3a 50%, #0d3114 100%);
+            border-radius: 8px;
+            height: 220px;
+            margin-bottom: 15px;
+            border: 2px solid #4af626;
+            position: relative;
+            overflow: hidden;
+            display: block !important;
+        }
+        .anim-element {
+            position: absolute;
+            font-size: 20px;
+            transition: all 0.08s linear;
+            will-change: transform;
+        }
+        #plane-actor { top: 30px; left: -10%; font-size: 28px; }
+        #cloud-actor1 { top: 15px; right: -20%; opacity: 0.5; }
+        #cloud-actor2 { top: 70px; right: -30%; opacity: 0.4; }
+        #sea-actor { bottom: 0; width: 100%; text-align: center; font-size: 14px; color: #40c4ff; display: none; }
+        #status-overlay {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            font-size: 10px;
+            color: #4af626;
+            background: rgba(0,0,0,0.6);
+            padding: 4px;
+            border-radius: 4px;
+            pointer-events: none;
+        }
+        
+        .craft-cost { font-size: 10px; color: #a0aec0; display: block; margin-top: 2px; }
+        .scroll-panel { max-height: 320px; overflow-y: auto; padding-right: 5px; }
+        
+        .info-box {
+            background: #141a13;
+            border: 1px dashed #384c33;
+            padding: 8px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            padding: 15px;
+        }
+        .modal-box {
+            background: #140d0d;
+            border: 2px solid #e53935;
+            border-radius: 10px;
+            padding: 20px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 0 20px rgba(229, 57, 53, 0.4);
+            text-align: center;
+        }
+        .modal-title {
+            color: #e53935;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+        .modal-body {
+            color: #cbd5e0;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 18px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="custom-modal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-title" id="modal-title-field">⚠️ REQUISITOS AUSENTES</div>
+        <div class="modal-body" id="modal-body-field">Você não possui a quantidade de itens necessários na mochila.</div>
+        <button class="action-btn back-btn" onclick="closeModal()" style="margin: 0; padding: 10px;">OK, Retornar</button>
+    </div>
+</div>
+
+<div id="game-container">
+    <div id="menu-screen" class="screen active">
+        <div class="menu-title">ISLAND SURVIVAL</div>
+        <div class="menu-subtitle">Mobile Text RPG v6.5</div>
+        <button class="menu-btn" onclick="changeScreen('dificuldade-screen')">Iniciar Sobrevivência</button>
+        <button class="menu-btn" onclick="renderConquistas(); changeScreen('conquistas-screen')">Troféus & Conquistas</button>
+    </div>
+
+    <div id="dificuldade-screen" class="screen">
+        <div class="menu-title" style="font-size:18px;">DIFICULDADE</div>
+        <button class="menu-btn" onclick="setDificuldade(0.7, 'Fácil')">🟢 Fácil (Menos drenagem)</button>
+        <button class="menu-btn" onclick="setDificuldade(1.0, 'Normal')">🟡 Normal</button>
+        <button class="menu-btn" onclick="setDificuldade(1.7, 'Sobrevivente Insano')">🔴 Sobrevivente Insano (Cruel)</button>
+        <button class="menu-btn back-btn" onclick="changeScreen('menu-screen')">Voltar</button>
+    </div>
+
+    <div id="mapa-screen" class="screen">
+        <div class="menu-title" style="font-size:18px;">SELECIONE O BIOMA</div>
+        <button class="menu-btn" onclick="setMapa('Tropical')">🌴 Ilha Tropical</button>
+        <button class="menu-btn" onclick="setMapa('Vulcânica')">🌋 Ilha Vulcânica</button>
+        <button class="menu-btn" onclick="setMapa('Pântano Maldito')">🦎 Pântano Maldito</button>
+        <button class="menu-btn back-btn" onclick="changeScreen('dificuldade-screen')">Voltar</button>
+    </div>
+
+    <div id="intro-screen" class="screen">
+        <div class="menu-title" style="font-size:16px; color:#4af626;">CINEMÁTICA DA QUEDA</div>
+        <div id="anim-container">
+            <div id="status-overlay">SINAL: CONECTADO<br>ALTITUDE: 2500m</div>
+            <div id="plane-actor" class="anim-element">✈️</div>
+            <div id="cloud-actor1" class="anim-element">☁️</div>
+            <div id="cloud-actor2" class="anim-element">☁️</div>
+            <div id="sea-actor">🌊🌊🌊🌊🌊🌊🌊🌊🌊🌊🌊🌊</div>
+        </div>
+        <button class="action-btn" id="skip-anim-btn" onclick="pularAnimacao()" style="border-color:#ffd740; color:#ffd740;">Pular Intro ⏩</button>
+    </div>
+
+    <div id="cutscene-screen" class="screen">
+        <div class="menu-title" id="cutscene-title" style="font-size:18px; color:#ff9800;">DIÁRIO DE BORDO</div>
+        <div id="cutscene-text"></div>
+        <button class="action-btn" id="cutscene-next-btn" onclick="avancarCutscene()">Continuar...</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="header-info" style="display:flex; justify-content:space-between; font-size:12px; color:#8bc34a; margin-bottom:8px;">
+            <span id="display-dia" style="color:#ff9800; font-weight:bold;">DIA 1/50</span>
+            <span id="display-mapa">Bioma: -</span>
+        </div>
+        
+        <div class="status-container">
+            <div class="status-row"><div class="status-label lbl-fome"><span>FOME</span><span id="val-fome">100</span>%</div><div class="bar-outer"><div id="bar-fome" class="bar-inner fome-bar"></div></div></div>
+            <div class="status-row"><div class="status-label lbl-sede"><span>SEDE</span><span id="val-sede">100</span>%</div><div class="bar-outer"><div id="bar-sede" class="bar-inner sede-bar"></div></div></div>
+            <div class="status-row"><div class="status-label lbl-sono"><span>SONO</span><span id="val-sono">100</span>%</div><div class="bar-outer"><div id="bar-sono" class="bar-inner sono-bar"></div></div></div>
+            <div class="status-row"><div class="status-label lbl-sanidade"><span>SANIDADE</span><span id="val-sanidade">100</span>%</div><div class="bar-outer"><div id="bar-sanidade" class="bar-inner sanidade-bar"></div></div></div>
+        </div>
+
+        <div class="info-box">
+            <p style="margin: 2px 0; font-size: 11px; color: #8bc34a; font-weight: bold;">🎒 Mochila: <span id="display-inventario" style="color:#fff; font-weight:normal;">Vazio</span></p>
+            <p style="margin: 4px 0 2px 0; font-size: 11px; color: #ff9800; font-weight: bold;">🛡️ Equipado: <span id="display-equipamento" style="color:#fff; font-weight:normal;">Nenhum</span></p>
+            <p style="margin: 4px 0 2px 0; font-size: 11px; color: #ffd740; font-weight: bold;">⛺ Abrigo: <span id="display-abrigo" style="color:#fff; font-weight:normal;">Nenhum</span></p>
+        </div>
+        
+        <div id="text-display"></div>
+
+        <div id="game-controls">
+            <button class="action-btn" onclick="actionExplorar()">1 - Vasculhar a Mata 🌲</button>
+            <button class="action-btn" onclick="actionBuscarAgua()">2 - Buscar Água / Coquinho 🥥</button>
+            <button class="action-btn" onclick="actionAcampar()">3 - Melhorar Instalações da Base 🔨</button>
+            <button class="action-btn" onclick="actionDormir()">4 - Descansar no Abrigo 💤</button>
+            <button class="action-btn" onclick="openCrafting()" style="border-color: #8bc34a; color: #8bc34a;">⚒️ 5 - Bancada de Sobrevivência</button>
+            <button class="action-btn" onclick="openInventario()" style="border-color: #ffd740; color: #ffd740;">🎒 6 - Abrir Mochila</button>
+        </div>
+        
+        <div id="inventario-controls" style="display:none;">
+            <div id="inventario-items" class="scroll-panel"></div>
+            <button class="action-btn back-btn" onclick="closeSubMenus()">Voltar para o Jogo</button>
+        </div>
+
+        <div id="crafting-controls" style="display:none;" class="scroll-panel">
+            <h4 style="color:#8bc34a; margin: 5px 0;">🪵 ESSENCIAIS</h4>
+            <button class="action-btn" onclick="craftItem('Corda de Fibra')">🧵 Corda de Fibra <span class="craft-cost">(Custo: 3 Ervas Silvestres)</span></button>
+            <button class="action-btn" onclick="craftItem('Filtro de Carvão')">🧪 Filtro Purificador <span class="craft-cost">(Custo: 1 Madeira, 2 Pedras)</span></button>
+            <button class="action-btn" onclick="craftItem('Fogueira de Campo')">🔥 Fogueira Estável <span class="craft-cost">(Custo: 3 Madeiras, 1 Pedra)</span></button>
+            
+            <h4 style="color:#ff9800; margin: 5px 0;">⚔️ EQUIPAMENTOS</h4>
+            <button class="action-btn" onclick="craftItem('Faca de Quartzo')">🔪 Faca de Quartzo <span class="craft-cost">(Custo: 1 Madeira, 2 Pedras)</span></button>
+            <button class="action-btn" onclick="craftItem('Machado de Pedra')">🪓 Machado de Pedra <span class="craft-cost">(Custo: 2 Madeiras, 1 Pedra)</span></button>
+            <button class="action-btn" onclick="craftItem('Lança de Caça')">🔱 Lança de Bambu <span class="craft-cost">(Custo: 3 Madeiras, 1 Faca de Quartzo)</span></button>
+            <button class="action-btn" onclick="craftItem('Machado de Ferro')">⚙️ Machado de Ferro <span class="craft-cost">(Custo: 2 Madeiras, 2 Minério de Ferro, 1 Machado de Pedra)</span></button>
+            <button class="action-btn" onclick="craftItem('Couraça de Jacaré')">🛡️ Colete Reforçado <span class="craft-cost">(Custo: 3 Cordas de Fibra, 2 Couro Raro)</span></button>
+
+            <h4 style="color:#ffd740; margin: 5px 0;">🥩 SUPRIMENTOS</h4>
+            <button class="action-btn" onclick="craftItem('Ração Desidratada')">🥩 Carne Seca/Ração <span class="craft-cost">(Custo: 1 Carne Crua, 1 Fogueira de Campo)</span></button>
+            <button class="action-btn" onclick="craftItem('Kit Médico')">🩺 Bandagem Avançada <span class="craft-cost">(Custo: 2 Ervas Silvestres, 1 Filtro de Carvão)</span></button>
+            
+            <button class="action-btn back-btn" onclick="closeSubMenus()" style="margin-top:15px;">Fechar Mesa de Crafting</button>
+        </div>
+    </div>
+
+    <div id="battle-screen" class="screen">
+        <div class="menu-title" style="font-size:20px; color:#e53935;">⚠️ FAUNA HOSTIL DETECTADA</div>
+        <div id="battle-display"></div>
+        <div id="battle-controls">
+            <button class="action-btn" onclick="executarTurnoCombate('atacar')" style="border-color:#e53935; color:#fff; background:#5c1414;">⚔️ Desferir Ataque</button>
+            <button class="action-btn" onclick="executarTurnoCombate('defender')">🛡️ Bloqueio Tático</button>
+            <button class="action-btn" onclick="executarTurnoCombate('fugir')" style="color:#ffd740;">🏃 Dar no Pé (Fuga)</button>
+        </div>
+    </div>
+
+    <div id="conquistas-screen" class="screen">
+        <div class="menu-title" style="font-size:18px; color:#ffd740;">SISTEMA DE TROFÉUS (20 CONQUISTAS)</div>
+        <div id="conquistas-list" class="scroll-panel"></div>
+        <button class="menu-btn back-btn" onclick="changeScreen('menu-screen')" style="margin-top:15px;">Voltar ao Menu</button>
+    </div>
+
+    <div id="death-screen" class="screen" style="text-align:center; background:#0a0505; border:3px solid #d32f2f; padding:15px; border-radius:10px;">
+        <div style="font-size:28px; color:#d32f2f; font-weight:900;">SINAIS VITAIS CESSADOS</div>
+        <div style="font-size:35px; margin:10px;">☠️</div>
+        <div id="death-description" style="font-size:12px; background:#140d0d; padding:12px; border-radius:6px; line-height:1.6; margin-bottom:15px;"></div>
+        <button class="menu-btn" onclick="changeScreen('menu-screen')" style="background:#5c1414;">Recomeçar Desafio</button>
+    </div>
+</div>
+
+<script>
+    let dia = 1;
+    let fome = 100, sede = 100, sono = 100, sanidade = 100;
+    let inventario = []; 
+    let equipamentos = []; 
+    let multDif = 1.0;
+    let nomeDif = "Normal";
+    let mapaEscolhido = "Tropical";
+    let cutsceneStep = 0;
+    let nivelAbrigo = 0;
+    let typingTimer = null;
+    let animInterval = null;
+
+    let inimigoAtual = { nome: "", hp: 0, hpMax: 0, atk: 0, icon: "" };
+    let playerHp = 100;
+
+    // Banco de dados estático de descrições para exibição na UI de conquistas
+    const descricoesConquistas = {
+        "Primeiro Dia Vivo": "Sobreviva pelas primeiras 24 horas enfrentando os perigos iniciais da ilha.",
+        "Artesão Inicial": "Crie sua primeira ferramenta manual ou insumo na Bancada de Sobrevivência.",
+        "Predador Domado": "Derrote o seu primeiro grande perigo na mata (como a Pantera ou o Urso) e colete o couro.",
+        "Engenheiro da Selva": "Melhore as instalações do seu acampamento até atingir o Nível 3 (Cabana de Troncos).",
+        "Mestre do Quartzo": "Forje com sucesso uma Faca de Quartzo usando os recursos minerais iniciais.",
+        "Arsenal Completo": "Tenha em sua mochila ou equipados: uma Faca de Quartzo, um Machado de Pedra e uma Lança de Bambu simultaneamente.",
+        "Desidratação Crônica": "Fique no limite crítico com menos de 10% na sua barra de Sede sem sucumbir.",
+        "Sanidade Estável": "Mantenha sua integridade mental intacta e bem cuidada sob os perigos da noite.",
+        "Sobrevivente Raiz": "Atinja a marca extrema do Dia 50 e aguarde o sinal de resgate definitivo.",
+        "Buscador de Água": "Encontre uma fonte limpa ou use o Filtro de Carvão para saciar sua sede com segurança.",
+        "Alfaiate da Mata": "Colete Ervas Silvestres suficientes para fiar e produzir sua primeira Corda de Fibra.",
+        "Arquiteto Supremo": "Evolua a infraestrutura da sua base de operações até a capacidade máxima de nível 5.",
+        "Caçador Tecnológico": "Fabrique ferramentas de caça avançadas combinando múltiplos componentes manufaturados.",
+        "Curandeiro Improvisado": "Fabrique e utilize uma Bandagem Avançada (Kit Médico) para estancar ferimentos graves.",
+        "Idade do Ferro": "Explore as profundezas da mata e minere sua primeira amostra de Minério de Ferro.",
+        "No Limite da Fome": "Sobreviva em estado emergencial extremo com a barra de Fome abaixo de 10%.",
+        "Mente Blindada": "Consiga passar do Dia 5 mantendo o índice de Sanidade acima de 95% através de bom descanso.",
+        "Sorte Grande": "Encontre um drop raro sem disparar o gatilho de ataque dos animais hostis da floresta.",
+        "Mestre da Engenharia": "Acumule e processe matérias-primas estruturais suficientes para reforços de base.",
+        "Ervanário Coletor": "Identifique e recolha amostras medicinais de Ervas Silvestres na vegetação nativa."
+    };
+
+    let conquistas = {
+        "Primeiro Dia Vivo": false, "Artesão Inicial": false, "Predador Domado": false,
+        "Engenheiro da Selva": false, "Mestre do Quartzo": false, "Arsenal Completo": false,
+        "Desidratação Crônica": false, "Sanidade Estável": false, "Sobrevivente Raiz": false,
+        "Buscador de Água": false, "Alfaiate da Mata": false, "Arquiteto Supremo": false,
+        "Caçador Tecnológico": false, "Curandeiro Improvisado": false, "Idade do Ferro": false,
+        "No Limite da Fome": false, "Mente Blindada": false, "Sorte Grande": false,
+        "Mestre da Engenharia": false, "Ervanário Coletor": false
+    };
+
+    function openModal(msg) {
+        document.getElementById('modal-body-field').innerText = msg;
+        document.getElementById('custom-modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('custom-modal').style.display = 'none';
+    }
+
+    function typeWrite(elementId, text, speed = 6) {
+        const element = document.getElementById(elementId);
+        if (!element) return;
+        if (typingTimer) clearInterval(typingTimer);
+        element.innerText = "";
+        let i = 0;
+        typingTimer = setInterval(() => {
+            if (i < text.length) {
+                element.innerText += text.charAt(i);
+                i++;
+            } else {
+                clearInterval(typingTimer);
+                typingTimer = null;
+            }
+        }, speed);
+    }
+
+    function changeScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        const activeTarget = document.getElementById(screenId);
+        if(activeTarget) {
+            activeTarget.classList.add('active');
+        }
+    }
+
+    function setDificuldade(mult, nome) {
+        multDif = mult;
+        nomeDif = nome;
+        changeScreen('mapa-screen');
+    }
+
+    function setMapa(mapa) {
+        mapaEscolhido = mapa;
+        cutsceneStep = 0;
+        changeScreen('intro-screen');
+        executarAnimacaoIntro24FPS();
+    }
+
+    function executarAnimacaoIntro24FPS() {
+        if (animInterval) clearInterval(animInterval);
+        
+        const plane = document.getElementById('plane-actor');
+        const c1 = document.getElementById('cloud-actor1');
+        const c2 = document.getElementById('cloud-actor2');
+        const sea = document.getElementById('sea-actor');
+        const overlay = document.getElementById('status-overlay');
+        
+        let frame = 0;
+        let pX = -10;
+        let pY = 30;
+        let c1X = 110;
+        let c2X = 130;
+
+        if(sea) sea.style.display = 'none';
+        if(plane) {
+            plane.innerText = "✈️";
+            plane.style.left = "-10%";
+            plane.style.top = "30px";
+        }
+
+        // Alterado de 41ms para 90ms para dar tempo de ler e acompanhar a descida do avião
+        animInterval = setInterval(() => {
+            frame++;
+            
+            c1X -= 2.0; if(c1X < -20) c1X = 110;
+            c2X -= 1.3; if(c2X < -20) c2X = 110;
+            if(c1) c1.style.left = c1X + "%";
+            if(c2) c2.style.left = c2X + "%";
+
+            if (frame < 45) {
+                pX += 2.0;
+                if(plane) {
+                    plane.style.left = pX + "%";
+                    plane.style.top = pY + "px";
+                }
+                if(overlay) overlay.innerHTML = `SINAL: APITANDO 🟢<br>ALTITUDE: ${Math.round(2500 - frame * 15)}m<br>MODO: ${nomeDif.toUpperCase()}`;
+            } 
+            else if (frame < 85) {
+                if(plane) {
+                    plane.innerText = "🔥🛩️";
+                    pX += 1.2;
+                    pY += 3.5;
+                    plane.style.left = pX + "%";
+                    plane.style.top = pY + "px";
+                }
+                if(overlay) overlay.innerHTML = `SINAL: CRÍTICO 🚨<br>ALTITUDE: ${Math.max(120, 1500 - (frame - 45) * 38)}m<br>ALERTA: FALHA NO MOTOR`;
+            } 
+            else if (frame < 115) {
+                if(sea) sea.style.display = 'block';
+                if(plane) {
+                    plane.innerText = "💥";
+                    pY = 165;
+                    plane.style.top = pY + "px";
+                }
+                if(overlay) overlay.innerHTML = `💥 COLISÃO REGISTRADA<br>COORDENADAS: BIOMA ${mapaEscolhido.toUpperCase()}`;
+            } 
+            else {
+                pularAnimacao();
+            }
+        }, 90);
+    }
+
+    function pularAnimacao() {
+        if (animInterval) { clearInterval(animInterval); animInterval = null; }
+        changeScreen('cutscene-screen');
+        startCutscene();
+    }
+
+    function startCutscene() {
+        document.getElementById('cutscene-title').innerText = "🌿 CAPÍTULO I: O DESPERTAR";
+        typeWrite('cutscene-text', `Você abriu os olhos com dificuldade. A água salgada arde nos seus pulmões e os destroços fumegantes do avião flutuam na arrebentação.\n\nConfiguração de Ambiente carregada:\n- Bioma ativo: ${mapaEscolhido}\n- Dificuldade global: ${nomeDif} (Drenagem x${multDif})\n\nVasculhe a área imediatamente antes que a noite caia.`);
+    }
+
+    function avancarCutscene() {
+        if (cutsceneStep === 0) {
+            cutsceneStep = 1;
+            document.getElementById('cutscene-title').innerText = "🎒 SISTEMA DE ASSISTÊNCIA";
+            typeWrite('cutscene-text', "Novas Diretrizes de Interface de Sobrevivência:\n\n1. CONTADOR COMPACTO: Acumula itens duplicados de forma inteligente na caixa de status.\n2. BANCADA EXPANDIDA: Novas receitas de fogueiras estáveis, couraças de jacaré e kits médicos avançados.\n3. DANO ESCALADO: Seus equipamentos alteram drasticamente o multiplicador em batalhas.");
+        } else {
+            initJogo();
+        }
+    }
+
+    function initJogo() {
+        dia = 1; fome = 100; sede = 100; sono = 100; sanidade = 100; playerHp = 100;
+        inventario = []; equipamentos = []; nivelAbrigo = 0;
+        updateStatusDisplay();
+        typeWrite('text-display', "[MATA]: O silêncio da mata assusta. Selecione uma ação abaixo para iniciar sua jornada.");
+        changeScreen('game-screen');
+    }
+
+    function obterNarrativaDoDia() {
+        if (dia < 10) return "💡 Dica: Foque em coletar Pedras e Madeiras para fazer ferramentas logo no início.";
+        if (dia < 25) return "⚠️ Alerta: A fauna está agitada. Ter uma Lança ou Machado de Pedra equipado é vital.";
+        return "🔥 Sobrevivência Extrema: Mantenha os estoques de comida desidratada sempre cheios.";
+    }
+
+    function obterInventarioContado() {
+        let contagem = {};
+        inventario.forEach(item => {
+            contagem[item] = (contagem[item] || 0) + 1;
+        });
+        return contagem;
+    }
+
+    function updateStatusDisplay() {
+        fome = Math.max(0, Math.min(100, fome));
+        sede = Math.max(0, Math.min(100, sede));
+        sono = Math.max(0, Math.min(100, sono));
+        sanidade = Math.max(0, Math.min(100, sanidade));
+
+        document.getElementById('val-fome').innerText = fome;
+        document.getElementById('bar-fome').style.width = fome + '%';
+        document.getElementById('val-sede').innerText = sede;
+        document.getElementById('bar-sede').style.width = sede + '%';
+        document.getElementById('val-sono').innerText = sono;
+        document.getElementById('bar-sono').style.width = sono + '%';
+        document.getElementById('val-sanidade').innerText = sanidade;
+        document.getElementById('bar-sanidade').style.width = sanidade + '%';
+        
+        document.getElementById('display-dia').innerText = `DIA ${dia}/50`;
+        document.getElementById('display-mapa').innerText = `📍 ${mapaEscolhido} (${nomeDif})`;
+        
+        let contado = obterInventarioContado();
+        let strings = [];
+        for (let item in contado) {
+            strings.push(`${item} x${contado[item]}`);
+        }
+        document.getElementById('display-inventario').innerText = strings.length > 0 ? strings.join(', ') : "Vazio 📦";
+        document.getElementById('display-equipamento').innerText = equipamentos.length > 0 ? equipamentos.join(' | ') : "Nenhum 👕";
+        
+        const nomesAbrigo = ["Nenhum (Areia) 🏖️", "Cabaninha de Folhas (Nív. 1) 🌿", "Cabana de Troncos (Nív. 2) 🪵", "Fortaleza Protegida (Nív. 3) 🪵🪓", "Bunker de Estacas (Nív. 4) 🛡️", "Posto Avançado (Nív. 5) ⚡"];
+        document.getElementById('display-abrigo').innerText = nomesAbrigo[nivelAbrigo];
+        
+        verificarConquistasGerais();
+    }
+
+    function actionExplorar() {
+        fome = Math.max(0, fome - Math.round(11 * multDif));
+        sede = Math.max(0, sede - Math.round(13 * multDif));
+        sono = Math.max(0, sono - Math.round(9 * multDif));
+
+        if (Math.random() < (0.24 * multDif)) { gerarCombateAleatorio(); return; }
+
+        let poolItems = ["Madeira", "Pedra", "Ervas Silvestres", "Frutas Silvestres", "Minério de Ferro"];
+        let col = poolItems[Math.floor(Math.random() * poolItems.length)];
+        
+        inventario.push(col);
+        let resultado = `Você explorou profundamente a mata e coletou da flora local: [📦 ${col}].`;
+
+        if (col === "Ervas Silvestres") checarDesbloqueio("Ervanário Coletor");
+        if (col === "Minério de Ferro") checarDesbloqueio("Idade do Ferro");
+
+        avancarTurnoGeral(resultado);
+    }
+
+    function actionBuscarAgua() {
+        fome = Math.max(0, fome - Math.round(6 * multDif));
+        let contado = obterInventarioContado();
+        
+        if (contado["Filtro de Carvão"] > 0) {
+            sede = Math.min(100, sede + 55);
+            removerDoInventario("Filtro de Carvão", 1);
+            checarDesbloqueio("Buscador de Água");
+            avancarTurnoGeral("💧 Você purificou água usando seu Filtro de Carvão! Sede saciada com segurança.");
+        } else {
+            sede = Math.min(100, sede + 25);
+            sanidade = Math.max(0, sanidade - Math.round(12 * multDif));
+            avancarTurnoGeral("🤢 Você bebeu água de uma poça barrenta. Diminuiu a sede, mas afetou sua Sanidade devido às bactérias.");
+        }
+    }
+
+    function actionAcampar() {
+        if (nivelAbrigo >= 5) { openModal("Sua base já está instalada no nível tecnológico máximo!"); return; }
+        let contado = obterInventarioContado();
+        let madDisponivel = contado["Madeira"] || 0;
+
+        if (madDisponivel < 2) {
+            openModal("Recursos Insuficientes! Você precisa de pelo menos 2x Madeiras na mochila para aprimorar o abrigo.");
+            return;
+        }
+
+        removerDoInventario("Madeira", 2);
+        nivelAbrigo++;
+        
+        checarDesbloqueio("Mestre da Engenharia");
+        if (nivelAbrigo === 3) checarDesbloqueio("Engenheiro da Selva");
+        if (nivelAbrigo === 5) checarDesbloqueio("Arquiteto Supremo");
+
+        avancarTurnoGeral(`🔨 Instalações atualizadas! Seu acampamento agora oferece mais estabilidade.`);
+    }
+
+    function actionDormir() {
+        let bonusAbrigo = nivelAbrigo * 8;
+        let ganhoSono = multDif >= 1.6 ? 20 : 35;
+        
+        sono = Math.min(100, sono + ganhoSono + bonusAbrigo);
+        sanidade = Math.min(100, sanidade + 15);
+        fome = Math.max(0, fome - Math.round(7 * multDif));
+        sede = Math.max(0, sede - Math.round(9 * multDif));
+        checarDesbloqueio("Sanidade Estável");
+        avancarTurnoGeral("💤 Você se recolheu para dormir e recuperar as energias mentais e físicas.");
+    }
+
+    function openInventario() {
+        document.getElementById('game-controls').style.display = 'none';
+        document.getElementById('inventario-controls').style.display = 'block';
+        let div = document.getElementById('inventario-items');
+        div.innerHTML = "";
+        
+        let contado = obterInventarioContado();
+        if (Object.keys(contado).length === 0) { 
+            div.innerHTML = "<p style='color:#718096;text-align:center;font-size:12px;'>Sua mochila está completamente vazia.</p>"; 
+            return; 
+        }
+
+        for (let item in contado) {
+            let b = document.createElement('button');
+            b.className = "action-btn";
+            b.style.borderColor = "#ffd740";
+            b.innerText = `Consumir: ${item} (x${contado[item]})`;
+            b.onclick = function() {
+                removerDoInventario(item, 1);
+                if (item === "Frutas Silvestres") { fome = Math.min(100, fome + 15); checarDesbloqueio("Sorte Grande"); }
+                if (item === "Carne Crua") { fome = Math.min(100, fome + 12); sanidade = Math.max(0, sanidade - 15); }
+                if (item === "Ração Desidratada") fome = Math.min(100, fome + 45);
+                if (item === "Kit Médico") { playerHp = Math.min(100, playerHp + 45); checarDesbloqueio("Curandeiro Improvisado"); }
+                
+                updateStatusDisplay();
+                closeSubMenus();
+                typeWrite('text-display', `Você abriu a mochila e usou: 1x ${item}`);
+            };
+            div.appendChild(b);
+        }
+    }
+
+    function openCrafting() {
+        document.getElementById('game-controls').style.display = 'none';
+        document.getElementById('crafting-controls').style.display = 'block';
+    }
+
+    function closeSubMenus() {
+        document.getElementById('game-controls').style.display = 'block';
+        document.getElementById('inventario-controls').style.display = 'none';
+        document.getElementById('crafting-controls').style.display = 'none';
+    }
+
+    function craftItem(alvo) {
+        let contado = obterInventarioContado();
+        let mad = contado["Madeira"] || 0;
+        let ped = contado["Pedra"] || 0;
+        let erv = contado["Ervas Silvestres"] || 0;
+        let fer = contado["Minério de Ferro"] || 0;
+        let crn = contado["Carne Crua"] || 0;
+        let cou = contado["Couro Raro"] || 0;
+        let fog = contado["Fogueira de Campo"] || 0;
+        let flt = contado["Filtro de Carvão"] || 0;
+        let fbr = contado["Corda de Fibra"] || 0;
+
+        let sucesso = false;
+        let faltaMsg = "";
+
+        if (alvo === 'Corda de Fibra') {
+            if(erv >= 3) { removerDoInventario("Ervas Silvestres", 3); inventario.push("Corda de Fibra"); sucesso = true; checarDesbloqueio("Alfaiate da Mata"); }
+            else faltaMsg = `Faltam ${3 - erv}x Ervas Silvestres para fiar esta corda.`;
+        } 
+        else if (alvo === 'Filtro de Carvão') {
+            if(mad >= 1 && ped >= 2) { removerDoInventario("Madeira", 1); removerDoInventario("Pedra", 2); inventario.push("Filtro de Carvão"); sucesso = true; }
+            else faltaMsg = `Requisitos: 1x Madeira (Você tem: ${mad}) e 2x Pedras (Você tem: ${ped}).`;
+        } 
+        else if (alvo === 'Fogueira de Campo') {
+            if(mad >= 3 && ped >= 1) { removerDoInventario("Madeira", 3); removerDoInventario("Pedra", 1); inventario.push("Fogueira de Campo"); sucesso = true; }
+            else faltaMsg = `Requisitos: 3x Madeiras (Você tem: ${mad}) e 1x Pedra (Você tem: ${ped}).`;
+        } 
+        else if (alvo === 'Faca de Quartzo') {
+            if(mad >= 1 && ped >= 2) { removerDoInventario("Madeira", 1); removerDoInventario("Pedra", 2); equipamentos.push("Faca de Quartzo"); sucesso = true; checarDesbloqueio("Mestre do Quartzo"); }
+            else faltaMsg = `Requisitos: 1x Madeira (Você tem: ${mad}) e 2x Pedras (Você tem: ${ped}).`;
+        } 
+        else if (alvo === 'Machado de Pedra') {
+            if(mad >= 2 && ped >= 1) { removerDoInventario("Madeira", 2); removerDoInventario("Pedra", 1); equipamentos.push("Machado de Pedra"); sucesso = true; }
+            else faltaMsg = `Requisitos: 2x Madeiras (Você tem: ${mad}) e 1x Pedra (Você tem: ${ped}).`;
+        } 
+        else if (alvo === 'Lança de Caça') {
+            let temFaca = equipamentos.includes("Faca de Quartzo");
+            if(mad >= 3 && temFaca) { removerDoInventario("Madeira", 3); equipamentos.push("Lança de Caça"); sucesso = true; checarDesbloqueio("Caçador Tecnológico"); }
+            else faltaMsg = `Requisitos: 3x Madeiras (Você tem: ${mad}) e possuir uma [Faca de Quartzo] equipada (${temFaca ? 'Ok' : 'Ausente'}).`;
+        } 
+        else if (alvo === 'Machado de Ferro') {
+            let temMachado = equipamentos.includes("Machado de Pedra");
+            if(mad >= 2 && fer >= 2 && temMachado) { removerDoInventario("Madeira", 2); removerDoInventario("Minério de Ferro", 2); equipamentos.push("Machado de Ferro"); sucesso = true; }
+            else faltaMsg = `Requisitos: 2x Madeiras, 2x Ferro (Você tem: ${fer}) e possuir um [Machado de Pedra] fabricado.`;
+        } 
+        else if (alvo === 'Couraça de Jacaré') {
+            if(fbr >= 3 && cou >= 2) { removerDoInventario("Corda de Fibra", 3); removerDoInventario("Couro Raro", 2); equipamentos.push("Couraça de Jacaré"); sucesso = true; }
+            else faltaMsg = `Requisitos: 3x Cordas de Fibra (Você tem: ${fbr}) e 2x Couros Raros obtidos em caças (Você tem: ${cou}).`;
+        } 
+        else if (alvo === 'Ração Desidratada') {
+            if(crn >= 1 && fog >= 1) { removerDoInventario("Carne Crua", 1); removerDoInventario("Fogueira de Campo", 1); inventario.push("Ração Desidratada"); sucesso = true; }
+            else faltaMsg = `Requisitos: 1x Carne Crua de Caça (Você tem: ${crn}) e 1x Fogueira de Campo (Você tem: ${fog}).`;
+        } 
+        else if (alvo === 'Kit Médico') {
+            if(erv >= 2 && flt >= 1) { removerDoInventario("Ervas Silvestres", 2); removerDoInventario("Filtro de Carvão", 1); inventario.push("Kit Médico"); sucesso = true; }
+            else faltaMsg = `Requisitos: 2x Ervas Silvestres (Você tem: ${erv}) e 1x Filtro de Carvão (Você tem: ${flt}).`;
+        }
+
+        if (sucesso) {
+            checarDesbloqueio("Artesão Inicial");
+            
+            // Verifica se possui o trio de armas do arsenal
+            if(equipamentos.includes("Faca de Quartzo") && equipamentos.includes("Machado de Pedra") && equipamentos.includes("Lança de Caça")) {
+                checarDesbloqueio("Arsenal Completo");
+            }
+
+            typeWrite('text-display', `🛠️ BANCADA: Você fabricou com sucesso o item [${alvo}]!`);
+            updateStatusDisplay();
+            closeSubMenus();
+        } else {
+            openModal(`FALHA NO CRAFT:\n${faltaMsg}`);
+        }
+    }
+
+    function removerDoInventario(item, qtd) {
+        for (let i = 0; i < qtd; i++) {
+            let idx = inventario.indexOf(item);
+            if (idx !== -1) inventario.splice(idx, 1);
+        }
+    }
+
+    function gerarCombateAleatorio() {
+        let feras = [
+            { nome: "Pantera Negra", hp: 45, atk: 11, icon: "🐆 [:: PREDADOR VELOZ ::]" },
+            { nome: "Jacaré Açú", hp: 65, atk: 15, icon: "🐊 [:: RIVAL DE COURO ::]" },
+            { nome: "Urso Selvagem", hp: 85, atk: 19, icon: "🐻 [:: ANIMAL COLOSSAL ::]" }
+        ];
+        let f = feras[Math.floor(Math.random() * feras.length)];
+        
+        inimigoAtual = { 
+            nome: f.nome, 
+            hp: Math.round(f.hp * multDif), 
+            hpMax: Math.round(f.hp * multDif), 
+            atk: Math.round(f.atk * multDif), 
+            icon: f.icon 
+        };
+        
+        changeScreen('battle-screen');
+        renderizarEstadoCombate("A folhagem balança agressivamente! Uma criatura surge atacando!");
+    }
+
+    function renderizarEstadoCombate(log) {
+        let pB = "🟩".repeat(Math.max(0, Math.ceil(playerHp / 10))) + "⬛".repeat(Math.max(0, 10 - Math.ceil(playerHp / 10)));
+        let iB = "🟥".repeat(Math.max(0, Math.ceil(inimigoAtual.hp / (inimigoAtual.hpMax / 10)))) + "⬛".repeat(Math.max(0, 10 - Math.ceil(inimigoAtual.hp / (inimigoAtual.hpMax / 10))));
+
+        document.getElementById('battle-display').innerText = `
+========================================
+${inimigoAtual.icon}
+VIDA DO RIVAL: [${inimigoAtual.hp}/${inimigoAtual.hpMax}]
+BARRA DO RIVAL: ${iB}
+========================================
+SEU HP VITAL:  [${playerHp}/100]
+SUA BARRA:     ${pB}
+
+[COMBATE]: ${log}
+========================================`;
+    }
+
+    function ejecutarTurnoCombate(acao) {
+        let dmg = 8;
+        if (equipamentos.includes("Faca de Quartzo")) dmg = 16;
+        if (equipamentos.includes("Lança de Caça")) dmg = 25;
+        if (equipamentos.includes("Machado de Ferro")) dmg = 42;
+
+        let log = "";
+        if (acao === 'atacar') { inimigoAtual.hp -= dmg; log += `Você atacou com precisão aplicando ${dmg} de dano! `; }
+        else if (acao === 'defender') { log += `Você assumiu uma postura defensiva rígida. `; }
+        else {
+            if (Math.random() > 0.45) { changeScreen('game-screen'); avancarTurnoGeral("🏃 Fuga bem-sucedida! Você correu de volta para a praia."); return; }
+            else { log += `Fuga frustrada! O predador cercou sua rota. `; }
+        }
+
+        if (inimigoAtual.hp > 0) {
+            let eDmg = inimigoAtual.atk;
+            if (acao === 'defender') eDmg = Math.round(eDmg * 0.3);
+            if (equipamentos.includes("Couraça de Jacaré")) eDmg = Math.round(eDmg * 0.6);
+            
+            playerHp -= eDmg;
+            log += `\nO ${inimigoAtual.nome} contra-atacou causando ${eDmg} de dano em você.`;
+        }
+
+        if (playerHp <= 0) dispararMorte('ferimentos em combate');
+        else if (inimigoAtual.hp <= 0) {
+            changeScreen('game-screen');
+            checarDesbloqueio("Predador Domado");
+            
+            inventario.push("Carne Crua");
+            inventario.push("Couro Raro");
+            
+            avancarTurnoGeral(`🏆 ALVO ABATIDO! Você abateu o ${inimigoAtual.nome}.\n[RECOMPENSA DE CAÇA]: Esfolou o animal com sucesso e guardou na mochila: +1x [Carne Crua] e +1x [Couro Raro].`);
+        } else {
+            renderizarEstadoCombate(log);
+        }
+    }
+
+    function avancarTurnoGeral(res) {
+        typeWrite('text-display', res + `\n\n${obterNarrativaDoDia()}`);
+        if (!checarFimDeJogo()) { dia++; updateStatusDisplay(); }
+    }
+
+    function checarFimDeJogo() {
+        if (fome <= 0) { dispararMorte('Fome Extrema'); return true; }
+        if (sede <= 0) { dispararMorte('Desidratação'); return true; }
+        if (sono <= 0) { dispararMorte('Exaustão'); return true; }
+        if (sanidade <= 0) { dispararMorte('Colapso Mental'); return true; }
+        if (dia >= 50) { alert("Incrível! Você sobreviveu aos 50 dias e o resgate chegou!"); changeScreen('menu-screen'); return true; }
+        return false;
+    }
+
+    function dispararMorte(causa) {
+        let d = document.getElementById('death-description');
+        d.innerText = `Sua jornada foi interrompida no Dia ${dia} devido a um quadro de ${causa}.\nA selva não teve piedade.`;
+        changeScreen('death-screen');
+    }
+
+    function checarDesbloqueio(n) {
+        if (!conquistas[n]) { conquistas[n] = true; localStorage.setItem("rpg_conquistas_v65", JSON.stringify(conquistas)); }
+    }
+
+    function verificarConquistasGerais() {
+        if (dia >= 2) checarDesbloqueio("Primeiro Dia Vivo");
+        if (dia >= 50) checarDesbloqueio("Sobrevivente Raiz");
+        if (fome < 10) checarDesbloqueio("No Limite da Fome");
+        if (sede < 10) checarDesbloqueio("Desidratação Crônica");
+        if (sanidade > 95 && dia > 5) checarDesbloqueio("Mente Blindada");
+    }
+
+    function renderConquistas() {
+        let saved = localStorage.getItem("rpg_conquistas_v65");
+        if (saved) conquistas = JSON.parse(saved);
+        let list = document.getElementById('conquistas-list');
+        list.innerHTML = "";
+        for (let k in conquistas) {
+            let i = document.createElement('div');
+            i.style.padding = "10px"; i.style.margin = "8px 0"; i.style.background = "#090c08";
+            i.style.borderRadius = "6px";
+            i.style.border = "1px solid " + (conquistas[k] ? "#8bc34a" : "#253023");
+            
+            let statusTxt = conquistas[k] ? '🏆 CONQUISTADO: ' : '🔒 BLOQUEADO: ';
+            let descTxt = descricoesConquistas[k] || "Sem descrição disponível.";
+            
+            i.innerHTML = `<strong style="color: ${conquistas[k] ? '#8bc34a' : '#b71c1c'};">${statusTxt}${k}</strong>
+                           <p style="margin: 4px 0 0 0; font-size: 11px; color: ${conquistas[k] ? '#cbd5e0' : '#718096'};">${descTxt}</p>`;
+            list.appendChild(i);
+        }
+    }
+</script>
+</body>
+</html>
